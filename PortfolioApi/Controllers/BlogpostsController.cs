@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using PortfolioApi.DTOs;
 using PortfolioApi.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace PortfolioApi.Controllers;
 
@@ -35,6 +36,7 @@ public class BlogpostsController : ControllerBase
         return Ok(blogpost);
     }
     // POST: api/blogposts
+    [Authorize(Roles = "Editor,Admin")]
     [HttpPost]
     public async Task<ActionResult<BlogpostReadDto>> Create(BlogpostCreateDto dto)
     {
@@ -47,6 +49,7 @@ public class BlogpostsController : ControllerBase
     }
 
     // PUT: api/blogposts/5
+    [Authorize(Roles = "Editor,Admin")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, BlogpostUpdateDto dto)
     {
@@ -59,6 +62,7 @@ public class BlogpostsController : ControllerBase
     }
 
     // DELETE: api/blogposts/5
+    [Authorize(Roles = "Editor,Admin")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
