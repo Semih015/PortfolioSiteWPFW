@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using PortfolioApi.DTOs;
+using Microsoft.AspNetCore.Authorization;
 
 namespace PortfolioApi.Controllers
 {
@@ -86,5 +87,39 @@ namespace PortfolioApi.Controllers
                 message = "Login succesvol!"
             });
         }
+
+
+        [Authorize]
+        [HttpGet("me")]
+        public async Task<IActionResult> Me()
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+
+            return Ok(new
+            {
+                id = user.Id,
+                email = user.Email,
+                roles = roles
+            });
+        }
+
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout()
+        {
+            await _signInManager.SignOutAsync();
+
+            return Ok(new
+            {
+                message = "Uitloggen succesvol!"
+            });
+        }
+
     }
 }
