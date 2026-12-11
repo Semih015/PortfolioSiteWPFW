@@ -1,5 +1,5 @@
-
 import { getApiErrorMessage } from './apiError'
+import { getCsrfToken } from './csrfService'
 
 const API_URL = '/api/Blogposts'
 
@@ -28,9 +28,14 @@ export async function getBlogpostById(id) {
 }
 
 export async function createBlogpost(blogpost) {
+  const token = await getCsrfToken()
+
   const response = await fetch(API_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-TOKEN': token,
+    },
     credentials: 'include',
     body: JSON.stringify(blogpost),
   })
@@ -43,9 +48,14 @@ export async function createBlogpost(blogpost) {
 }
 
 export async function updateBlogpost(id, blogpost) {
+  const token = await getCsrfToken()
+
   const response = await fetch(`${API_URL}/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-TOKEN': token,
+    },
     credentials: 'include',
     body: JSON.stringify(blogpost),
   })
@@ -58,8 +68,13 @@ export async function updateBlogpost(id, blogpost) {
 }
 
 export async function deleteBlogpost(id) {
+  const token = await getCsrfToken()
+
   const response = await fetch(`${API_URL}/${id}`, {
     method: 'DELETE',
+    headers: {
+      'X-CSRF-TOKEN': token,
+    },
     credentials: 'include',
   })
 

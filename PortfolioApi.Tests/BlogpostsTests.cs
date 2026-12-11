@@ -1,4 +1,3 @@
-
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
@@ -37,23 +36,23 @@ namespace PortfolioApi.Tests
         {
             await LoginAsEditorAsync();
 
-            // Eerst een blogpost aanmaken
-            var postResponse = await _client.PostAsJsonAsync("/api/Blogposts", new
-            {
-                titel = "GET testblog",
-                inhoud = "Blogpost ophalen via ID",
-                datum = DateTime.Now
-            });
+            var postResponse = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Blogposts",
+                new
+                {
+                    titel = "GET testblog",
+                    inhoud = "Blogpost ophalen via ID",
+                    datum = DateTime.Now
+                });
 
             Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
 
-            // Het ID ophalen
             var location = postResponse.Headers.Location;
             Assert.NotNull(location);
 
             var blogpostId = int.Parse(location.Segments.Last());
 
-            // Blogpost ophalen via GET op ID
             var response = await _client.GetAsync(
                 $"/api/Blogposts/{blogpostId}"
             );
@@ -70,12 +69,15 @@ namespace PortfolioApi.Tests
         [Fact]
         public async Task PostBlogpost_WithoutLogin_ReturnsUnauthorized()
         {
-            var response = await _client.PostAsJsonAsync("/api/Blogposts", new
-            {
-                titel = "Testblog",
-                inhoud = "Dit is een testblog",
-                datum = DateTime.Now
-            });
+            var response = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Blogposts",
+                new
+                {
+                    titel = "Testblog",
+                    inhoud = "Dit is een testblog",
+                    datum = DateTime.Now
+                });
 
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
@@ -85,12 +87,15 @@ namespace PortfolioApi.Tests
         {
             await LoginAsEditorAsync();
 
-            var response = await _client.PostAsJsonAsync("/api/Blogposts", new
-            {
-                titel = "Editor testblog",
-                inhoud = "Aangemaakt door een Editor",
-                datum = DateTime.Now
-            });
+            var response = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Blogposts",
+                new
+                {
+                    titel = "Editor testblog",
+                    inhoud = "Aangemaakt door een Editor",
+                    datum = DateTime.Now
+                });
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -100,24 +105,25 @@ namespace PortfolioApi.Tests
         {
             await LoginAsEditorAsync();
 
-            // Eerst een blogpost aanmaken
-            var postResponse = await _client.PostAsJsonAsync("/api/Blogposts", new
-            {
-                titel = "Oude blogpost",
-                inhoud = "Oude inhoud",
-                datum = DateTime.Now
-            });
+            var postResponse = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Blogposts",
+                new
+                {
+                    titel = "Oude blogpost",
+                    inhoud = "Oude inhoud",
+                    datum = DateTime.Now
+                });
 
             Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
 
-            // Het ID ophalen
             var location = postResponse.Headers.Location;
             Assert.NotNull(location);
 
             var blogpostId = int.Parse(location.Segments.Last());
 
-            // Blogpost aanpassen
-            var putResponse = await _client.PutAsJsonAsync(
+            var putResponse = await CsrfTestHelper.PutAsJsonAsync(
+                _client,
                 $"/api/Blogposts/{blogpostId}",
                 new
                 {
@@ -128,7 +134,6 @@ namespace PortfolioApi.Tests
 
             Assert.Equal(HttpStatusCode.NoContent, putResponse.StatusCode);
 
-            // Controleren of de gegevens echt gewijzigd zijn
             var getResponse = await _client.GetAsync(
                 $"/api/Blogposts/{blogpostId}"
             );
@@ -147,30 +152,30 @@ namespace PortfolioApi.Tests
         {
             await LoginAsEditorAsync();
 
-            // Eerst een blogpost aanmaken
-            var postResponse = await _client.PostAsJsonAsync("/api/Blogposts", new
-            {
-                titel = "Blogpost om te verwijderen",
-                inhoud = "Deze blogpost wordt verwijderd",
-                datum = DateTime.Now
-            });
+            var postResponse = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Blogposts",
+                new
+                {
+                    titel = "Blogpost om te verwijderen",
+                    inhoud = "Deze blogpost wordt verwijderd",
+                    datum = DateTime.Now
+                });
 
             Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
 
-            // Het ID ophalen
             var location = postResponse.Headers.Location;
             Assert.NotNull(location);
 
             var blogpostId = int.Parse(location.Segments.Last());
 
-            // Blogpost verwijderen
-            var deleteResponse = await _client.DeleteAsync(
+            var deleteResponse = await CsrfTestHelper.DeleteAsync(
+                _client,
                 $"/api/Blogposts/{blogpostId}"
             );
 
             Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
 
-            // Controleren of de blogpost echt verwijderd is
             var getResponse = await _client.GetAsync(
                 $"/api/Blogposts/{blogpostId}"
             );
@@ -183,7 +188,10 @@ namespace PortfolioApi.Tests
         {
             await LoginAsEditorAsync();
 
-            var response = await _client.DeleteAsync("/api/Blogposts/999999");
+            var response = await CsrfTestHelper.DeleteAsync(
+                _client,
+                "/api/Blogposts/999999"
+            );
 
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
@@ -211,11 +219,14 @@ namespace PortfolioApi.Tests
             var roleResult = await userManager.AddToRoleAsync(user, "Editor");
             Assert.True(roleResult.Succeeded);
 
-            var loginResponse = await _client.PostAsJsonAsync("/api/Auth/login", new
-            {
-                email,
-                password
-            });
+            var loginResponse = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Auth/login",
+                new
+                {
+                    email,
+                    password
+                });
 
             Assert.True(
                 loginResponse.IsSuccessStatusCode,

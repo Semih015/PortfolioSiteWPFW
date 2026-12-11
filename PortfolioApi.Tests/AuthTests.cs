@@ -1,6 +1,4 @@
-
 using System.Net;
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,11 +26,15 @@ namespace PortfolioApi.Tests
         {
             var email = $"register{Guid.NewGuid()}@test.nl";
 
-            var response = await _client.PostAsJsonAsync("/api/Auth/register", new
-            {
-                email,
-                password = "Test123!"
-            });
+            var response = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Auth/register",
+                new
+                {
+                    email,
+                    password = "Test123!"
+                }
+            );
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
@@ -75,15 +77,18 @@ namespace PortfolioApi.Tests
             Assert.True(createResult.Succeeded);
 
             // Inloggen via de HTTP-route
-            var response = await _client.PostAsJsonAsync("/api/Auth/login", new
-            {
-                email,
-                password
-            });
+            var response = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Auth/login",
+                new
+                {
+                    email,
+                    password
+                }
+            );
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
-
 
         [Fact]
         public async Task Login_WithWrongPassword_ReturnsUnauthorized()
@@ -108,14 +113,17 @@ namespace PortfolioApi.Tests
             Assert.True(createResult.Succeeded);
 
             // Inloggen met een verkeerd wachtwoord
-            var response = await _client.PostAsJsonAsync("/api/Auth/login", new
-            {
-                email,
-                password = "Verkeerd123!"
-            });
+            var response = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Auth/login",
+                new
+                {
+                    email,
+                    password = "Verkeerd123!"
+                }
+            );
 
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
-
     }
 }

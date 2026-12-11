@@ -1,8 +1,7 @@
-
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using PortfolioApi.DTOs;
 using Microsoft.AspNetCore.Authorization;
+using PortfolioApi.DTOs;
 
 namespace PortfolioApi.Controllers
 {
@@ -22,6 +21,7 @@ namespace PortfolioApi.Controllers
         }
 
         [HttpPost("register")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterDto dto)
         {
             var user = new IdentityUser
@@ -57,6 +57,7 @@ namespace PortfolioApi.Controllers
         }
 
         [HttpPost("login")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginDto dto)
         {
             var user = await _userManager.FindByEmailAsync(dto.Email);
@@ -88,7 +89,6 @@ namespace PortfolioApi.Controllers
             });
         }
 
-
         [Authorize]
         [HttpGet("me")]
         public async Task<IActionResult> Me()
@@ -111,6 +111,7 @@ namespace PortfolioApi.Controllers
         }
 
         [HttpPost("logout")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();
@@ -120,6 +121,5 @@ namespace PortfolioApi.Controllers
                 message = "Uitloggen succesvol!"
             });
         }
-
     }
 }

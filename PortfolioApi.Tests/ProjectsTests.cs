@@ -1,4 +1,3 @@
-
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
@@ -37,25 +36,25 @@ namespace PortfolioApi.Tests
         {
             await LoginAsEditorAsync();
 
-            // Eerst een project aanmaken
-            var postResponse = await _client.PostAsJsonAsync("/api/Projects", new
-            {
-                titel = "GET testproject",
-                beschrijving = "Project ophalen via ID",
-                categorie = "Test",
-                datum = DateTime.Now,
-                gitHubUrl = "https://github.com/test"
-            });
+            var postResponse = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Projects",
+                new
+                {
+                    titel = "GET testproject",
+                    beschrijving = "Project ophalen via ID",
+                    categorie = "Test",
+                    datum = DateTime.Now,
+                    gitHubUrl = "https://github.com/test"
+                });
 
             Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
 
-            // Het ID ophalen
             var location = postResponse.Headers.Location;
             Assert.NotNull(location);
 
             var projectId = int.Parse(location.Segments.Last());
 
-            // Project ophalen via GET op ID
             var response = await _client.GetAsync($"/api/Projects/{projectId}");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -69,14 +68,17 @@ namespace PortfolioApi.Tests
         [Fact]
         public async Task PostProject_WithoutLogin_ReturnsUnauthorized()
         {
-            var response = await _client.PostAsJsonAsync("/api/Projects", new
-            {
-                titel = "Testproject",
-                beschrijving = "Dit is een testproject",
-                categorie = "Test",
-                datum = DateTime.Now,
-                gitHubUrl = "https://github.com/test"
-            });
+            var response = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Projects",
+                new
+                {
+                    titel = "Testproject",
+                    beschrijving = "Dit is een testproject",
+                    categorie = "Test",
+                    datum = DateTime.Now,
+                    gitHubUrl = "https://github.com/test"
+                });
 
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
@@ -105,22 +107,28 @@ namespace PortfolioApi.Tests
             var roleResult = await userManager.AddToRoleAsync(user, "Gast");
             Assert.True(roleResult.Succeeded);
 
-            var loginResponse = await _client.PostAsJsonAsync("/api/Auth/login", new
-            {
-                email,
-                password
-            });
+            var loginResponse = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Auth/login",
+                new
+                {
+                    email,
+                    password
+                });
 
             Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
 
-            var response = await _client.PostAsJsonAsync("/api/Projects", new
-            {
-                titel = "Gast testproject",
-                beschrijving = "Een Gast mag dit niet aanmaken",
-                categorie = "Test",
-                datum = DateTime.Now,
-                gitHubUrl = "https://github.com/test"
-            });
+            var response = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Projects",
+                new
+                {
+                    titel = "Gast testproject",
+                    beschrijving = "Een Gast mag dit niet aanmaken",
+                    categorie = "Test",
+                    datum = DateTime.Now,
+                    gitHubUrl = "https://github.com/test"
+                });
 
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
@@ -130,14 +138,17 @@ namespace PortfolioApi.Tests
         {
             await LoginAsEditorAsync();
 
-            var response = await _client.PostAsJsonAsync("/api/Projects", new
-            {
-                titel = "Editor testproject",
-                beschrijving = "Aangemaakt door een Editor",
-                categorie = "Test",
-                datum = DateTime.Now,
-                gitHubUrl = "https://github.com/test"
-            });
+            var response = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Projects",
+                new
+                {
+                    titel = "Editor testproject",
+                    beschrijving = "Aangemaakt door een Editor",
+                    categorie = "Test",
+                    datum = DateTime.Now,
+                    gitHubUrl = "https://github.com/test"
+                });
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -147,14 +158,17 @@ namespace PortfolioApi.Tests
         {
             await LoginAsAdminAsync();
 
-            var response = await _client.PostAsJsonAsync("/api/Projects", new
-            {
-                titel = "Admin testproject",
-                beschrijving = "Aangemaakt door een Admin",
-                categorie = "Test",
-                datum = DateTime.Now,
-                gitHubUrl = "https://github.com/test"
-            });
+            var response = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Projects",
+                new
+                {
+                    titel = "Admin testproject",
+                    beschrijving = "Aangemaakt door een Admin",
+                    categorie = "Test",
+                    datum = DateTime.Now,
+                    gitHubUrl = "https://github.com/test"
+                });
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -164,14 +178,17 @@ namespace PortfolioApi.Tests
         {
             await LoginAsEditorAsync();
 
-            var postResponse = await _client.PostAsJsonAsync("/api/Projects", new
-            {
-                titel = "Oud project",
-                beschrijving = "Oude beschrijving",
-                categorie = "Test",
-                datum = DateTime.Now,
-                gitHubUrl = "https://github.com/test"
-            });
+            var postResponse = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Projects",
+                new
+                {
+                    titel = "Oud project",
+                    beschrijving = "Oude beschrijving",
+                    categorie = "Test",
+                    datum = DateTime.Now,
+                    gitHubUrl = "https://github.com/test"
+                });
 
             Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
 
@@ -180,7 +197,8 @@ namespace PortfolioApi.Tests
 
             var projectId = int.Parse(location.Segments.Last());
 
-            var putResponse = await _client.PutAsJsonAsync(
+            var putResponse = await CsrfTestHelper.PutAsJsonAsync(
+                _client,
                 $"/api/Projects/{projectId}",
                 new
                 {
@@ -208,14 +226,17 @@ namespace PortfolioApi.Tests
         {
             await LoginAsEditorAsync();
 
-            var postResponse = await _client.PostAsJsonAsync("/api/Projects", new
-            {
-                titel = "Project om te verwijderen",
-                beschrijving = "Dit project wordt verwijderd",
-                categorie = "Test",
-                datum = DateTime.Now,
-                gitHubUrl = "https://github.com/test"
-            });
+            var postResponse = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Projects",
+                new
+                {
+                    titel = "Project om te verwijderen",
+                    beschrijving = "Dit project wordt verwijderd",
+                    categorie = "Test",
+                    datum = DateTime.Now,
+                    gitHubUrl = "https://github.com/test"
+                });
 
             Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
 
@@ -224,7 +245,8 @@ namespace PortfolioApi.Tests
 
             var projectId = int.Parse(location.Segments.Last());
 
-            var deleteResponse = await _client.DeleteAsync(
+            var deleteResponse = await CsrfTestHelper.DeleteAsync(
+                _client,
                 $"/api/Projects/{projectId}"
             );
 
@@ -242,7 +264,10 @@ namespace PortfolioApi.Tests
         {
             await LoginAsEditorAsync();
 
-            var response = await _client.DeleteAsync("/api/Projects/999999");
+            var response = await CsrfTestHelper.DeleteAsync(
+                _client,
+                "/api/Projects/999999"
+            );
 
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
@@ -270,11 +295,14 @@ namespace PortfolioApi.Tests
             var roleResult = await userManager.AddToRoleAsync(user, "Editor");
             Assert.True(roleResult.Succeeded);
 
-            var loginResponse = await _client.PostAsJsonAsync("/api/Auth/login", new
-            {
-                email,
-                password
-            });
+            var loginResponse = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Auth/login",
+                new
+                {
+                    email,
+                    password
+                });
 
             Assert.True(
                 loginResponse.IsSuccessStatusCode,
@@ -305,11 +333,14 @@ namespace PortfolioApi.Tests
             var roleResult = await userManager.AddToRoleAsync(user, "Admin");
             Assert.True(roleResult.Succeeded);
 
-            var loginResponse = await _client.PostAsJsonAsync("/api/Auth/login", new
-            {
-                email,
-                password
-            });
+            var loginResponse = await CsrfTestHelper.PostAsJsonAsync(
+                _client,
+                "/api/Auth/login",
+                new
+                {
+                    email,
+                    password
+                });
 
             Assert.True(
                 loginResponse.IsSuccessStatusCode,

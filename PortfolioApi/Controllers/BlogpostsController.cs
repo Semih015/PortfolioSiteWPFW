@@ -35,8 +35,10 @@ public class BlogpostsController : ControllerBase
 
         return Ok(blogpost);
     }
+
     // POST: api/blogposts
     [Authorize(Roles = "Editor,Admin")]
+    [ValidateAntiForgeryToken]
     [HttpPost]
     public async Task<ActionResult<BlogpostReadDto>> Create(BlogpostCreateDto dto)
     {
@@ -50,6 +52,7 @@ public class BlogpostsController : ControllerBase
 
     // PUT: api/blogposts/5
     [Authorize(Roles = "Editor,Admin")]
+    [ValidateAntiForgeryToken]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, BlogpostUpdateDto dto)
     {
@@ -63,6 +66,7 @@ public class BlogpostsController : ControllerBase
 
     // DELETE: api/blogposts/5
     [Authorize(Roles = "Editor,Admin")]
+    [ValidateAntiForgeryToken]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
