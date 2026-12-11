@@ -1,4 +1,3 @@
-
 name: Portfolio CI/CD
 
 on:
@@ -55,7 +54,7 @@ jobs:
         run: npm run build
 
   publish-images:
-    name: Docker images publiceren
+    name: Docker images publiceren en deployen
     runs-on: ubuntu-latest
     needs:
       - backend-tests
@@ -78,10 +77,24 @@ jobs:
 
       - name: Frontend image bouwen en publiceren
         run: |
-          docker build -t portfoliostufioacr.azurecr.io/portfolio-frontend:${{ github.sha }} ./portfolio-frontend
+          docker build --build-arg DEPLOY_ENV=azure -t portfoliostufioacr.azurecr.io/portfolio-frontend:${{ github.sha }} ./portfolio-frontend
           docker push portfoliostufioacr.azurecr.io/portfolio-frontend:${{ github.sha }}
 
       - name: Backend image bouwen en publiceren
         run: |
           docker build -t portfoliostufioacr.azurecr.io/portfolio-api:${{ github.sha }} ./PortfolioApi
           docker push portfoliostufioacr.azurecr.io/portfolio-api:${{ github.sha }}
+
+      - name: Frontend bijwerken in Azure
+        run: |
+          az containerapp update \
+            --name portfolio-frontend \
+            --resource-group PortfolioSiteWPFW-rg \
+            --image portfoliostufioacr.azurecr.io/portfolio-frontend:${{ github.sha }}
+
+      - name: API bijwerken in Azure
+        run: |
+          az containerapp update \
+            --name api \
+            --resource-group PortfolioSiteWPFW-rg \
+            --image portfoliostufioacr.azurecr.io/portfolio-api:${{ github.sha }}

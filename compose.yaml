@@ -1,6 +1,9 @@
 services:
   frontend:
-    build: ./portfolio-frontend
+    build:
+      context: ./portfolio-frontend
+      args:
+        DEPLOY_ENV: local
     ports:
       - "5173:80"
     depends_on:
