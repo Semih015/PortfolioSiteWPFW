@@ -1,3 +1,4 @@
+
 # Portfolio Website
 
 ## Beschrijving
@@ -6,7 +7,7 @@ Dit project is een persoonlijke portfoliosite met een React-frontend en een ASP.
 
 Op de website kunnen bezoekers mijn projecten en blogposts bekijken. Gebruikers kunnen zich registreren en inloggen. Afhankelijk van hun rol kunnen ze projecten en blogposts toevoegen, aanpassen en verwijderen.
 
-De gegevens worden opgeslagen in een SQL Server-database.
+De gegevens worden opgeslagen in een SQL Server-database. Voor de lokale ontwikkelomgeving wordt SQL Server in Docker gebruikt. De online applicatie gebruikt Azure SQL Database.
 
 ## Gebruikte technieken
 
@@ -16,15 +17,27 @@ De gegevens worden opgeslagen in een SQL Server-database.
 - Vite
 - React Router
 - CSS
+- Nginx
+- Docker
 
 ### Backend
 - C#
 - ASP.NET Core Web API (.NET 10)
 - ASP.NET Core Identity
 - Entity Framework Core
-- SQL Server Express
+- SQL Server
 - xUnit
 - Swagger
+- Docker
+
+### Deployment en infrastructuur
+- Docker Compose
+- Azure Container Apps
+- Azure Container Registry
+- Azure SQL Database
+- GitHub Actions
+- GitHub Actions CI/CD
+- HTTPS
 
 ## Projectstructuur
 
@@ -33,6 +46,15 @@ Het project bestaat uit drie belangrijke onderdelen:
 - `PortfolioApi`: de ASP.NET Core Web API.
 - `PortfolioApi.Tests`: het aparte xUnit-testproject.
 - `portfolio-frontend`: de React-frontend.
+
+Daarnaast bevat het project configuratiebestanden voor Docker en de automatische deployment:
+
+- `compose.yaml`: start de frontend, backend en database lokaal.
+- `PortfolioApi/Dockerfile`: bouwt de backend als Docker-image.
+- `portfolio-frontend/Dockerfile`: bouwt de frontend als Docker-image.
+- `.github/workflows/ci-cd.yml`: bevat de GitHub Actions-workflow voor tests, builds en deployment.
+- `portfolio-frontend/nginx.local.conf`: Nginx-configuratie voor lokaal gebruik.
+- `portfolio-frontend/nginx.azure.conf`: Nginx-configuratie voor Azure.
 
 De backend bevat daarnaast de volgende onderdelen:
 
@@ -118,74 +140,127 @@ Na een succesvolle login maakt ASP.NET Core Identity een authenticatiecookie aan
 
 De frontend gebruikt deze cookie bij verzoeken aan de API. De cookie wordt door de browser beheerd en is ingesteld als HttpOnly, zodat JavaScript de inhoud niet rechtstreeks kan uitlezen.
 
-In de lokale ontwikkelomgeving gebruikt Vite een proxy om API-verzoeken door te sturen naar de backend.
+De cookie gebruikt daarnaast SameSite=Lax en SecurePolicy=Always. Hierdoor wordt de cookie alleen via een beveiligde HTTPS-verbinding verstuurd.
 
-Bij een productieomgeving moet HTTPS worden gebruikt. Daarnaast moet passende CSRF-bescherming worden ingericht voor verzoeken die gegevens wijzigen.
+### CSRF-bescherming
+
+Voor verzoeken die gegevens wijzigen, wordt CSRF-bescherming gebruikt.
+
+De frontend vraagt eerst een antiforgery-token op bij de API. Dit token wordt vervolgens meegestuurd in de `X-CSRF-TOKEN`-header bij POST-, PUT- en DELETE-verzoeken.
+
+De backend controleert het token voordat een wijziging wordt uitgevoerd. Hierdoor worden ongewenste verzoeken vanaf andere websites tegengegaan.
 
 ## Databaseconfiguratie
 
-De applicatie gebruikt SQL Server Express met Entity Framework Core.
+De applicatie gebruikt SQL Server met Entity Framework Core.
 
-De connection string wordt uit `appsettings.json` gelezen onder de naam `DefaultConnection`.
+Er zijn twee databaseomgevingen:
 
-De standaard database heet `PortfolioDb`.
+- **Lokaal:** SQL Server draait als Docker-container.
+- **Online:** de applicatie gebruikt Azure SQL Database.
+
+De connection string wordt via configuratie ingelezen onder de naam `DefaultConnection`.
+
+De standaarddatabasenaam is `PortfolioDb`.
+
+Gevoelige gegevens, zoals databasewachtwoorden en connection strings, worden niet in de GitHub-repository opgeslagen. Hiervoor worden lokale omgevingsvariabelen en Azure secrets gebruikt.
 
 ### Database aanmaken of bijwerken
 
-1. Open de map `PortfolioApi` in de terminal.
-2. Voer `dotnet ef database update` uit.
+De database wordt beheerd met Entity Framework Core Migrations.
 
-Hiermee worden alle bestaande migraties toegepast, inclusief de tabellen voor ASP.NET Core Identity.
+De migraties kunnen worden toegepast met:
+
+`dotnet ef database update --project PortfolioApi`
+
+Hiermee worden de bestaande migraties toegepast, inclusief de tabellen voor ASP.NET Core Identity.
 
 Bij het starten van de API worden de rollen Gast, Editor en Admin automatisch aangemaakt als deze nog niet bestaan.
 
-## Applicatie starten
+## Applicatie lokaal starten met Docker Compose
 
-Om de volledige applicatie lokaal te starten, zijn twee terminals nodig.
+De applicatie kan lokaal worden gestart met Docker Compose. Hiermee worden de frontend, backend en database gezamenlijk gestart.
 
-### 1. Backend starten
+### Benodigdheden
 
-1. Open de hoofdmap van het project in de terminal.
-2. Ga naar de backend:
+- Docker Desktop
+- Git
 
-   `cd PortfolioApi`
+### Omgevingsvariabelen instellen
 
-3. Herstel de benodigde packages:
+Maak in de hoofdmap een bestand `.env` aan op basis van `.env.example`.
 
-   `dotnet restore`
+Vul hierin een eigen sterk wachtwoord in voor SQL Server. Het `.env`-bestand bevat lokale configuratie en wordt niet naar GitHub gepusht.
 
-4. Start de API:
+### Applicatie starten
 
-   `dotnet run`
+Open een terminal in de hoofdmap van het project en voer uit:
 
-De API draait lokaal op:
+`docker compose up --build -d`
 
-`http://localhost:5011`
+Docker Compose bouwt de benodigde images en start de drie containers:
 
-Swagger is beschikbaar op:
+- **Frontend:** http://localhost:5173
+- **Backend API:** http://localhost:5011
+- **SQL Server:** localhost op poort 1433
 
-`http://localhost:5011/swagger`
+De API communiceert met de database via het interne Docker-netwerk.
 
-### 2. Frontend starten
+### Applicatie stoppen
 
-1. Open een tweede terminal.
-2. Ga naar de frontend:
+Voer uit:
 
-   `cd portfolio-frontend`
+`docker compose down`
 
-3. Installeer de benodigde packages:
+Hiermee worden de containers gestopt en verwijderd. De databasegegevens blijven behouden.
 
-   `npm install`
+### Databasepersistentie
 
-4. Start de React-website:
+Voor SQL Server wordt een named Docker volume gebruikt met de naam `sqlserver_data`.
 
-   `npm run dev`
+Dit volume bewaart de databasegegevens onafhankelijk van de containers. Wanneer de containers worden verwijderd en opnieuw worden aangemaakt, blijven bestaande gegevens beschikbaar.
 
-De frontend is beschikbaar op:
+Gebruik daarom `docker compose down` en niet `docker compose down -v` wanneer de gegevens behouden moeten blijven.
 
-`http://localhost:5173`
+## Online deployment met Azure
 
-De frontend gebruikt de Vite-proxy om verzoeken naar `/api` door te sturen naar de backend.
+De applicatie is online beschikbaar via Azure Container Apps.
+
+Website:
+
+https://portfolio-frontend.salmonwave-c72fbc1a.francecentral.azurecontainerapps.io
+
+De online infrastructuur bestaat uit:
+
+- **Azure Container Apps:** draait de frontend en backend.
+- **Azure Container Registry:** bewaart de Docker-images.
+- **Azure SQL Database:** slaat projecten, blogposts en gebruikersgegevens op.
+- **HTTPS:** beveiligt het verkeer naar de website.
+
+De frontend communiceert via Nginx met de backend API. De backend maakt verbinding met Azure SQL Database.
+
+De databaseverbinding en andere gevoelige instellingen worden via Azure secrets beschikbaar gesteld aan de backend.
+
+## Automatische deployment met GitHub Actions
+
+Voor het testen en deployen wordt GitHub Actions gebruikt.
+
+Wanneer er een wijziging naar de `main`-branch wordt gepusht, wordt automatisch de workflow gestart.
+
+De workflow voert de volgende stappen uit:
+
+1. De backend wordt gebouwd.
+2. De automatische backendtests worden uitgevoerd.
+3. De React-frontend wordt gebouwd.
+4. Docker-images voor de frontend en backend worden gebouwd.
+5. De Docker-images worden naar Azure Container Registry gepusht.
+6. De Azure Container Apps worden bijgewerkt met de nieuwe images.
+
+De deployment wordt alleen uitgevoerd wanneer de tests en frontend-build succesvol zijn.
+
+Het testproject wordt niet als applicatie gedeployed. Het wordt alleen gebruikt om te controleren of de backend correct werkt.
+
+Voor de authenticatie tussen GitHub Actions en Azure wordt OpenID Connect gebruikt. Hierdoor hoeven geen Azure-wachtwoorden in de repository te worden opgeslagen.
 
 ## Gebruikers aanmaken en rollen instellen
 
@@ -199,17 +274,18 @@ Vul een e-mailadres en wachtwoord in. De gebruiker krijgt automatisch de rol Gas
 
 ### Editor- en Admin-gebruikers
 
-Editor- en Admin-gebruikers worden lokaal handmatig ingesteld via SQL Server Management Studio (SSMS).
+Editor- en Admin-gebruikers worden handmatig ingesteld door een beheerder via SQL Server Management Studio (SSMS).
 
-1. Start de API zodat de rollen Gast, Editor en Admin worden aangemaakt.
-2. Registreer een gebruiker via de registratie-route.
-3. Open de database `PortfolioDb` in SSMS.
-4. Zoek de gebruiker op in de tabel `AspNetUsers`.
-5. Zoek de gewenste rol op in `AspNetRoles`.
-6. Voeg de gebruiker en de gewenste rol toe aan `AspNetUserRoles`.
-7. Log opnieuw in om de gewijzigde rol te gebruiken.
+Voor de online omgeving kan SSMS verbinding maken met Azure SQL Database.
 
-Dit gebeurt lokaal. Nieuwe gebruikers kunnen zichzelf niet registreren als Editor of Admin.
+1. Registreer een gebruiker via de registratiepagina.
+2. Open de juiste database in SSMS.
+3. Zoek de gebruiker op in de tabel `AspNetUsers`.
+4. Zoek de gewenste rol op in `AspNetRoles`.
+5. Voeg de gebruiker en de gewenste rol toe aan `AspNetUserRoles`.
+6. Log opnieuw in om de gewijzigde rol te gebruiken.
+
+Dit gebeurt handmatig. Nieuwe gebruikers kunnen zichzelf niet registreren als Editor of Admin.
 
 ## Automatische tests uitvoeren
 
@@ -228,12 +304,15 @@ De tests controleren onder andere:
 - Schrijfacties met de rollen Editor en Admin.
 - Het daadwerkelijk aanpassen en verwijderen van gegevens.
 - De werking van de ProjectService en BlogpostService.
+- De CSRF-bescherming bij verzoeken die gegevens wijzigen.
 
 Voer vanuit de hoofdmap van het project het volgende commando uit:
 
-`dotnet test`
+`dotnet test PortfolioApi.Tests/PortfolioApi.Tests.csproj`
 
 De laatste uitgevoerde test bevatte **29 geslaagde tests**.
+
+De tests gebruiken een aparte testdatabase, zodat de normale databasegegevens niet worden aangepast.
 
 ## Frontend build uitvoeren
 
@@ -243,6 +322,6 @@ Om te controleren of de React-frontend succesvol gebouwd kan worden:
 2. Ga naar de map `portfolio-frontend`.
 3. Voer het volgende commando uit:
 
-   `npm run build`
+`npm run build`
 
 Hiermee wordt gecontroleerd of de frontend zonder buildfouten gebouwd kan worden.
