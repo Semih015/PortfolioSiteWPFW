@@ -16,7 +16,12 @@ import EditBlogpost from './pages/EditBlogpost'
 
 // 404-pagina
 function NotFound() {
-  return <h1>Pagina niet gevonden (404)</h1>
+  return (
+    <div>
+      <h1>Pagina niet gevonden (404)</h1>
+      <p>Oeps! Deze pagina bestaat niet. :( Probeer terug te gaan naar de homepagina.</p>
+    </div>
+  )
 }
 
 function App() {
