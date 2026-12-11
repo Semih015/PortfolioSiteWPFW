@@ -1,0 +1,53 @@
+name: Portfolio CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository ophalen
+        uses: actions/checkout@v4
+
+      - name: .NET installeren
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Backend tests uitvoeren
+        run: dotnet test PortfolioApi.Tests/PortfolioApi.Tests.csproj --configuration Release
+
+  frontend-build:
+    name: Frontend build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository ophalen
+        uses: actions/checkout@v4
+
+      - name: Node.js installeren
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: portfolio-frontend/package-lock.json
+
+      - name: Packages installeren
+        working-directory: portfolio-frontend
+        run: npm ci
+
+      - name: React build uitvoeren
+        working-directory: portfolio-frontend
+        run: npm run build
