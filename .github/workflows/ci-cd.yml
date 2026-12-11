@@ -1,3 +1,4 @@
+
 name: Portfolio CI/CD
 
 on:
@@ -11,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   backend-tests:
@@ -51,3 +53,35 @@ jobs:
       - name: React build uitvoeren
         working-directory: portfolio-frontend
         run: npm run build
+
+  publish-images:
+    name: Docker images publiceren
+    runs-on: ubuntu-latest
+    needs:
+      - backend-tests
+      - frontend-build
+    if: github.event_name != 'pull_request'
+
+    steps:
+      - name: Repository ophalen
+        uses: actions/checkout@v4
+
+      - name: Aanmelden bij Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Aanmelden bij Azure Container Registry
+        run: az acr login --name portfoliostufioacr
+
+      - name: Frontend image bouwen en publiceren
+        run: |
+          docker build -t portfoliostufioacr.azurecr.io/portfolio-frontend:${{ github.sha }} ./portfolio-frontend
+          docker push portfoliostufioacr.azurecr.io/portfolio-frontend:${{ github.sha }}
+
+      - name: Backend image bouwen en publiceren
+        run: |
+          docker build -t portfoliostufioacr.azurecr.io/portfolio-api:${{ github.sha }} ./PortfolioApi
+          docker push portfoliostufioacr.azurecr.io/portfolio-api:${{ github.sha }}
